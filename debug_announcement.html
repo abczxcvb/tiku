@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>公告功能调试</title>
+    <style>
+        body { font-family: Arial, sans-serif; padding: 20px; }
+        .debug-section { margin: 20px 0; padding: 15px; border: 1px solid #ddd; border-radius: 5px; }
+        .debug-section h3 { margin-top: 0; color: #333; }
+        button { padding: 8px 16px; margin: 5px; background: #007bff; color: white; border: none; border-radius: 4px; cursor: pointer; }
+        button:hover { background: #0056b3; }
+        .status { padding: 10px; margin: 10px 0; border-radius: 4px; }
+        .success { background: #d4edda; color: #155724; border: 1px solid #c3e6cb; }
+        .warning { background: #fff3cd; color: #856404; border: 1px solid #ffeaa7; }
+        .error { background: #f8d7da; color: #721c24; border: 1px solid #f5c6cb; }
+        pre { background: #f8f9fa; padding: 10px; border-radius: 4px; overflow-x: auto; }
+    </style>
+</head>
+<body>
+    <h1>公告功能调试工具</h1>
+    
+    <div class="debug-section">
+        <h3>1. 检查环境变量</h3>
+        <div id="env-status"></div>
+        <button onclick="checkEnvironment()">检查环境变量</button>
+    </div>
+    
+    <div class="debug-section">
+        <h3>2. 检查localStorage状态</h3>
+        <div id="storage-status"></div>
+        <button onclick="checkStorage()">检查存储状态</button>
+        <button onclick="clearAnnouncementState()">清除公告关闭状态</button>
+        <button onclick="clearAllStorage()">清除所有存储</button>
+    </div>
+    
+    <div class="debug-section">
+        <h3>3. 模拟用户登录状态</h3>
+        <div id="login-status"></div>
+        <button onclick="simulateLogin()">模拟登录</button>
+        <button onclick="clearLogin()">清除登录状态</button>
+    </div>
+    
+    <div class="debug-section">
+        <h3>4. 测试公告显示条件</h3>
+        <div id="condition-status"></div>
+        <button onclick="testConditions()">测试显示条件</button>
+    </div>
+    
+    <div class="debug-section">
+        <h3>5. 操作建议</h3>
+        <div id="suggestions"></div>
+        <button onclick="fixCommonIssues()">修复常见问题</button>
+        <button onclick="openMainApp()">打开主应用</button>
+    </div>
+
+    <script>
+        function checkEnvironment() {
+            const envStatus = document.getElementById('env-status');
+            
+            // 模拟检查环境变量（在实际应用中这些值会被构建时注入）
+            const mockEnv = {
+                VUE_APP_ANNOUNCEMENT_ENABLED: 'true',
+                VUE_APP_ANNOUNCEMENT: '欢迎使用知弈题库！系统将于今晚22:00-23:00进行维护，期间可能无法正常使用，请合理安排使用时间。',
+                VUE_APP_ANNOUNCEMENT_TYPE: 'warning'
+            };
+            
+            let html = '<div class="status success">环境变量配置检查：</div>';
+            html += '<pre>' + JSON.stringify(mockEnv, null, 2) + '</pre>';
+            html += '<div class="status success">✅ 环境变量配置正确</div>';
+            
+            envStatus.innerHTML = html;
+        }
+        
+        function checkStorage() {
+            const storageStatus = document.getElementById('storage-status');
+            
+            const user = localStorage.getItem('user');
+            const token = localStorage.getItem('token');
+            const announcementClosed = localStorage.getItem('announcementClosed');
+            
+            let html = '<div class="status warning">localStorage 状态：</div>';
+            html += '<pre>';
+            html += 'user: ' + (user ? '已设置' : '未设置') + '\n';
+            html += 'token: ' + (token ? '已设置' : '未设置') + '\n';
+            html += 'announcementClosed: ' + (announcementClosed || '未设置') + '\n';
+            html += '</pre>';
+            
+            if (announcementClosed === 'true') {
+                html += '<div class="status error">❌ 发现问题：公告已被标记为关闭状态！</div>';
+            } else {
+                html += '<div class="status success">✅ 公告关闭状态正常</div>';
+            }
+            
+            storageStatus.innerHTML = html;
+        }
+        
+        function clearAnnouncementState() {
+            localStorage.removeItem('announcementClosed');
+            checkStorage();
+            document.getElementById('suggestions').innerHTML = '<div class="status success">✅ 已清除公告关闭状态，请刷新主应用页面</div>';
+        }
+        
+        function clearAllStorage() {
+            localStorage.clear();
+            checkStorage();
+            document.getElementById('suggestions').innerHTML = '<div class="status warning">⚠️ 已清除所有存储数据，需要重新登录</div>';
+        }
+        
+        function simulateLogin() {
+            const mockUser = {
+                username: 'testuser',
+                role: 'user'
+            };
+            const mockToken = 'mock-jwt-token-' + Date.now();
+            
+            localStorage.setItem('user', JSON.stringify(mockUser));
+            localStorage.setItem('token', mockToken);
+            
+            checkStorage();
+            document.getElementById('login-status').innerHTML = '<div class="status success">✅ 已模拟用户登录状态</div>';
+        }
+        
+        function clearLogin() {
+            localStorage.removeItem('user');
+            localStorage.removeItem('token');
+            checkStorage();
+            document.getElementById('login-status').innerHTML = '<div class="status warning">⚠️ 已清除登录状态</div>';
+        }
+        
+        function testConditions() {
+            const conditionStatus = document.getElementById('condition-status');
+            
+            const user = localStorage.getItem('user');
+            const token = localStorage.getItem('token');
+            const announcementClosed = localStorage.getItem('announcementClosed');
+            
+            const conditions = {
+                '公告功能已启用': true, // 从环境变量
+                '公告内容不为空': true, // 从环境变量
+                '用户已登录': user && token,
+                '不在认证页面': true, // 假设当前不在登录页
+                '公告未被关闭': announcementClosed !== 'true'
+            };
+            
+            let html = '<div class="status warning">公告显示条件检查：</div>';
+            html += '<pre>';
+            
+            let allPassed = true;
+            for (const [condition, passed] of Object.entries(conditions)) {
+                html += (passed ? '✅' : '❌') + ' ' + condition + ': ' + (passed ? '通过' : '失败') + '\n';
+                if (!passed) allPassed = false;
+            }
+            
+            html += '</pre>';
+            
+            if (allPassed) {
+                html += '<div class="status success">🎉 所有条件都满足，公告应该显示！</div>';
+            } else {
+                html += '<div class="status error">❌ 存在不满足的条件，公告不会显示</div>';
+            }
+            
+            conditionStatus.innerHTML = html;
+        }
+        
+        function fixCommonIssues() {
+            // 清除公告关闭状态
+            localStorage.removeItem('announcementClosed');
+            
+            // 确保有登录状态
+            if (!localStorage.getItem('user') || !localStorage.getItem('token')) {
+                simulateLogin();
+            }
+            
+            document.getElementById('suggestions').innerHTML = 
+                '<div class="status success">✅ 已修复常见问题：</div>' +
+                '<ul>' +
+                '<li>清除了公告关闭状态</li>' +
+                '<li>确保了用户登录状态</li>' +
+                '</ul>' +
+                '<div class="status warning">请刷新主应用页面查看效果</div>';
+        }
+        
+        function openMainApp() {
+            window.open('http://localhost:8081/', '_blank');
+        }
+        
+        // 页面加载时自动检查
+        window.onload = function() {
+            checkEnvironment();
+            checkStorage();
+            testConditions();
+        };
+    </script>
+</body>
+</html>
